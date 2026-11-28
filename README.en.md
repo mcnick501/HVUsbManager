@@ -47,6 +47,8 @@ Always detach from the program — if you remove it in Hyper-V Manager, it will 
 3. Under **Connect from VM**, choose the VM and Windows or Linux guest, then **Copy commands** and run them inside the VM.
 4. **Firewall for this VM only** opens TCP 3240 just for that VM's IP.
 
+**Auto-connect:** select the device and the VM, then click **Auto-connect to [VM]**. For a Windows VM it asks for the VM’s admin credentials (not stored), installs usbip-win2 inside the VM if it is missing (via PowerShell Direct), attaches the device and sets it to reattach at every boot. For a Linux VM it opens an SSH window that does the same.
+
 Share survives a host reboot. The BusId is the physical USB port — if you move the device to another port, share it again.
 
 ## Settings
@@ -77,6 +79,7 @@ Share survives a host reboot. The BusId is the physical USB port — if you move
 - Host and VM cannot use a passthrough disk at the same time.
 - Home Assistant OS has no USB/IP client; for Zigbee/Z-Wave a network coordinator is usually more reliable.
 - If something goes wrong after a reboot, check `restore.log` first.
+- Plain USB sticks are usually *removable media*, and Windows does not allow passthrough for them. The program marks them as **Removable** and sends you to USB/IP instead. External USB hard drives and SSDs normally work with passthrough.
 
 ## Support ☕
 

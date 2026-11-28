@@ -47,6 +47,8 @@ Sempre desconecte pelo programa — se removê-lo no Gerenciador do Hyper-V, ele
 3. Em **Conexão a partir da VM**, escolha a VM e o convidado Windows ou Linux, clique em **Copiar comandos** e execute-os na VM.
 4. **Firewall só para esta VM** abre a TCP 3240 apenas para o IP dessa VM.
 
+**Ligação automática:** selecione o dispositivo e a VM e clique em **Ligação automática a [VM]**. Numa VM Windows pede as credenciais de administrador da VM (não são guardadas), instala o usbip-win2 na VM se faltar (via PowerShell Direct), liga o dispositivo e configura-o para voltar a ligar em cada arranque. Numa VM Linux abre uma janela SSH que faz o mesmo.
+
 O Share permanece após reiniciar o host. O BusId é a porta USB física — se mudar o dispositivo de porta, compartilhe de novo.
 
 ## Configurações
@@ -77,6 +79,7 @@ O Share permanece após reiniciar o host. O BusId é a porta USB física — se 
 - O host e a VM não podem usar um disco passthrough ao mesmo tempo.
 - O Home Assistant OS não tem cliente USB/IP; para Zigbee/Z-Wave um coordenador de rede costuma ser mais confiável.
 - Se algo der errado após uma reinicialização, verifique primeiro o `restore.log`.
+- As pens USB normais são geralmente *suportes amovíveis* e o Windows não permite passthrough para elas. O programa marca-as como **Amovível** e envia-o para o USB/IP. Discos rígidos e SSD USB externos normalmente funcionam com passthrough.
 
 ## Apoio ☕
 

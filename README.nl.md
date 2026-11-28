@@ -47,6 +47,8 @@ Koppel altijd los via het programma — verwijder je hem in Hyper-V-beheer, dan 
 3. Kies onder **Verbinding vanuit de VM** de VM en Windows- of Linux-gast, klik op **Opdrachten kopiëren** en voer ze uit in de VM.
 4. **Firewall alleen voor deze VM** opent TCP 3240 alleen voor het IP van die VM.
 
+**Automatisch koppelen:** kies het apparaat en de VM en klik op **Automatisch koppelen aan [VM]**. Bij een Windows-VM worden beheerdersgegevens van de VM gevraagd (niet opgeslagen), wordt usbip-win2 in de VM geïnstalleerd als het ontbreekt (via PowerShell Direct), wordt het apparaat gekoppeld en bij elke start opnieuw gekoppeld. Bij een Linux-VM opent een SSH-venster dat hetzelfde doet.
+
 Share blijft behouden na een herstart van de host. De BusId is de fysieke USB-poort — verplaats je het apparaat naar een andere poort, deel het dan opnieuw.
 
 ## Instellingen
@@ -77,6 +79,7 @@ Share blijft behouden na een herstart van de host. De BusId is de fysieke USB-po
 - Host en VM kunnen een passthrough-schijf niet tegelijk gebruiken.
 - Home Assistant OS heeft geen USB/IP-client; voor Zigbee/Z-Wave is een netwerkcoördinator meestal betrouwbaarder.
 - Gaat er na een herstart iets mis, kijk dan eerst in `restore.log`.
+- Gewone USB-sticks zijn meestal *verwisselbare media* en Windows staat daarvoor geen passthrough toe. Het programma markeert ze als **Verwisselbaar** en verwijst je naar USB/IP. Externe USB-harde schijven en SSD’s werken normaal gesproken wel met passthrough.
 
 ## Steun ☕
 

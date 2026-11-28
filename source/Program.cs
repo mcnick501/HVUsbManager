@@ -1,4 +1,4 @@
-// HV USB Manager v1.0 — USB συσκευές σε Hyper-V VMs
+// HV USB Manager v1.0.1 — USB συσκευές σε Hyper-V VMs
 // Copyright (c) 2026 Nikolaos Makrygennis — MIT + Commons Clause (see LICENSE)
 //
 //  • USB δίσκοι / sticks  -> Disk passthrough (offline στον host, SCSI δίσκος στο VM)
@@ -32,8 +32,8 @@ using static HVUsb.Lang;
 [assembly: AssemblyProduct("HV USB Manager")]
 [assembly: AssemblyCompany("Nikolaos Makrygennis")]
 [assembly: AssemblyCopyright("© 2026 Nikolaos Makrygennis · MIT + Commons Clause")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 namespace HVUsb
 {
@@ -41,7 +41,7 @@ namespace HVUsb
     class DiskInfo
     {
         public int Number = -1; public string Name, Serial, UniqueId, VM, Key, Saved;
-        public long Size; public bool Offline, IsSystem, Missing;
+        public long Size; public bool Offline, IsSystem, Missing, Removable;
     }
 
     class UsbDev
@@ -169,7 +169,7 @@ namespace HVUsb
 
         public static string Q(string s) { return "'" + (s ?? "").Replace("'", "''") + "'"; }
 
-        public static string Exec(string file, string args)
+        public static string Exec(string file, string args, Dictionary<string, string> env = null)
         {
             var psi = new ProcessStartInfo(file, args)
             {
@@ -177,6 +177,7 @@ namespace HVUsb
                 RedirectStandardOutput = true, RedirectStandardError = true,
                 StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
             };
+            if (env != null) foreach (var kv in env) psi.EnvironmentVariables[kv.Key] = kv.Value;
             using (var p = Process.Start(psi))
             {
                 var err = p.StandardError.ReadToEndAsync();
@@ -188,13 +189,13 @@ namespace HVUsb
             }
         }
 
-        public static string PS(string script)
+        public static string PS(string script, Dictionary<string, string> env = null)
         {
             string full =
                 "[Console]::OutputEncoding=[Text.Encoding]::UTF8;$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';" +
                 "try{\n" + script + "\n}catch{[Console]::Error.WriteLine($_.Exception.Message);exit 1}";
             string enc = Convert.ToBase64String(Encoding.Unicode.GetBytes(full));
-            try { return (Exec("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + enc)); }
+            try { return (Exec("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + enc, env)); }
             catch (Exception ex) { throw new Exception(MapCodes(ex.Message)); }
         }
 
@@ -208,6 +209,13 @@ namespace HVUsb
                 switch (m.Groups[1].Value)
                 {
                     case "SYSDISK": return T("Ο δίσκος είναι δίσκος συστήματος του host.");
+                    case "REMOVABLE": return T("Τα Windows δεν επιτρέπουν passthrough σε αφαιρούμενα USB sticks. Μοιράσου το μέσω USB/IP.");
+                    case "NOINSTALLER": return T("Δεν βρέθηκε installer του usbip-win2 στο GitHub");
+                    case "GUEST_INSTALLING": return F("Εγκατάσταση usbip-win2 στο VM: {0}", a);
+                    case "GUEST_INSTALLED": return T("Εγκαταστάθηκε το usbip-win2 στο VM");
+                    case "GUEST_INSTALL_FAIL": return F("Η εγκατάσταση στο VM απέτυχε ({0})", a);
+                    case "GUEST_ATTACHED": return T("Η συσκευή συνδέθηκε στο VM και θα ξανασυνδέεται σε κάθε εκκίνηση");
+                    case "GUEST_ATTACH_FAIL": return F("Η σύνδεση στο VM απέτυχε: {0}", a);
                     case "NOSCSI": return T("Το VM δεν έχει SCSI controller. Σβήσε το μία φορά για να προστεθεί αυτόματα.");
                     case "USBIPD_STARTED": return T("Ξεκίνησε το usbipd service");
                     case "MISSING": return T("Ο δίσκος δεν είναι συνδεδεμένος στον host");
@@ -256,7 +264,7 @@ namespace HVUsb
                     new VmInfo { Name = "Test-Ubuntu", State = "Off" } };
                 snap.Disks = new List<DiskInfo> {
                     new DiskInfo { Number = 3, Name = "WD Elements 25A3 USB Device", Size = 2000398934016, Serial = "WX12A3456789", UniqueId = "USBSTOR\\WD1", VM = "Accounting-WS", Offline = true },
-                    new DiskInfo { Number = 4, Name = "SanDisk Ultra USB 3.0", Size = 61530439680, Serial = "4C530001231", UniqueId = "USBSTOR\\SD1" },
+                    new DiskInfo { Number = 4, Name = "SanDisk Ultra USB 3.0", Size = 61530439680, Serial = "4C530001231", UniqueId = "USBSTOR\\SD1", Removable = true },
                     new DiskInfo { Number = 5, Name = "Kingston DataTraveler 3.0", Size = 31004295168, Serial = "E0D55EA5", UniqueId = "USBSTOR\\KG1", Offline = true } };
                 snap.BootTask = true;
                 return snap;
@@ -268,9 +276,10 @@ $vms=@(Get-VM | Sort-Object Name)
 foreach($vm in $vms){ foreach($hd in @(Get-VMHardDiskDrive -VM $vm)){ if($null -ne $hd.DiskNumber){ $a[[int]$hd.DiskNumber]=$vm.Name } } }
 $v = @(foreach($vm in $vms){ [pscustomobject]@{ Name=$vm.Name; State=[string]$vm.State;
        IPs=@($vm.NetworkAdapters.IPAddresses | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' -and $_ -notlike '169.254.*' }) } })
+$rm=@{}; try { Get-CimInstance Win32_DiskDrive | ForEach-Object { $rm[[int]$_.Index] = ([string]$_.MediaType -like 'Removable*') } } catch {}
 $d = @(Get-Disk | Where-Object { [string]$_.BusType -eq 'USB' } | Sort-Object Number | ForEach-Object {
   [pscustomobject]@{ Number=[int]$_.Number; Name=[string]$_.FriendlyName; Size=[int64]$_.Size; Serial=[string]$_.SerialNumber;
-    UniqueId=[string]$_.UniqueId; Offline=[bool]$_.IsOffline; System=[bool]($_.IsBoot -or $_.IsSystem); VM=$a[[int]$_.Number] } })
+    UniqueId=[string]$_.UniqueId; Offline=[bool]$_.IsOffline; System=[bool]($_.IsBoot -or $_.IsSystem); Removable=[bool]$rm[[int]$_.Number]; VM=$a[[int]$_.Number] } })
 foreach($n in @(" + Q(LogonTaskName) + "," + Q(BootTaskName) + @")){
   $o = Get-ScheduledTask -TaskPath " + Q(OldTaskPath) + @" -TaskName $n -ErrorAction SilentlyContinue
   if($o){ try { $x = Export-ScheduledTask -TaskPath " + Q(OldTaskPath) + @" -TaskName $n
@@ -300,7 +309,7 @@ ConvertTo-Json -InputObject ([pscustomobject]@{ VMs=$v; Disks=$d; Logon=$t1; Boo
                     {
                         Number = (int)L(d, "Number"), Name = (S(d, "Name") ?? "").Trim(), Size = L(d, "Size"),
                         Serial = (S(d, "Serial") ?? "").Trim(), UniqueId = (S(d, "UniqueId") ?? "").Trim(),
-                        Offline = B(d, "Offline"), IsSystem = B(d, "System"),
+                        Offline = B(d, "Offline"), IsSystem = B(d, "System"), Removable = B(d, "Removable"),
                         VM = string.IsNullOrEmpty(S(d, "VM")) ? null : S(d, "VM")
                     });
                 }
@@ -316,6 +325,8 @@ ConvertTo-Json -InputObject ([pscustomobject]@{ VMs=$v; Disks=$d; Logon=$t1; Boo
 $n=" + n + @"; $vm=Get-VM -Name " + Q(vm) + @"
 $d=Get-Disk -Number $n
 if($d.IsBoot -or $d.IsSystem){ throw 'M:SYSDISK' }
+$dd = Get-CimInstance Win32_DiskDrive -Filter ('Index=' + $n) -ErrorAction SilentlyContinue
+if($dd -and ([string]$dd.MediaType -like 'Removable*')){ throw 'M:REMOVABLE' }
 if(-not (Get-VMScsiController -VM $vm)){
   if($vm.State -ne 'Off'){ throw 'M:NOSCSI' }
   Add-VMScsiController -VM $vm }
@@ -604,6 +615,81 @@ foreach($x in $o){ 'M:FW_OTHER|' + $x.DisplayName }").Trim().Replace("\r", "").S
                 if (m != null) return m;
             }
             return hosts.FirstOrDefault() ?? "";
+        }
+
+        // ---- Αυτόματη σύνδεση σε Windows guest μέσω PowerShell Direct (εγκαθιστά το usbip-win2 αν λείπει)
+        public static string AutoConnectWindows(string vm, string user, string pass, string host, string busId)
+        {
+            if (Demo) { Thread.Sleep(1500); return "M:GUEST_INSTALLING|USBip-x64.exe\nM:GUEST_INSTALLED\nM:GUEST_ATTACHED"; }
+            var env = new Dictionary<string, string> { { "HVUSB_U", user }, { "HVUSB_P", pass } };
+            string o = PS(@"
+$vmName=" + Q(vm) + @"; $h=" + Q(host) + @"; $b=" + Q(busId) + @"
+$sec=ConvertTo-SecureString $env:HVUSB_P -AsPlainText -Force
+$cred=New-Object System.Management.Automation.PSCredential($env:HVUSB_U,$sec)
+$s=New-PSSession -VMName $vmName -Credential $cred
+try {
+  $exe='C:\Program Files\USBip\usbip.exe'
+  $has=Invoke-Command -Session $s -ArgumentList $exe { param($e) Test-Path $e }
+  if(-not $has){
+    $cache=Join-Path $env:ProgramData 'HVUsbManager\cache'
+    New-Item -ItemType Directory -Force $cache | Out-Null
+    [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+    $rel=Invoke-RestMethod -UseBasicParsing -Headers @{ 'User-Agent'='HVUsbManager' } 'https://api.github.com/repos/vadimgrn/usbip-win2/releases/latest'
+    $as=@($rel.assets | Where-Object { $_.name -match '\.exe$' -and $_.name -notmatch 'arm' })
+    $a=@($as | Where-Object { $_.name -match 'x64' }) + $as | Select-Object -First 1
+    if(-not $a){ throw 'M:NOINSTALLER' }
+    $f=Join-Path $cache $a.name
+    if(-not (Test-Path $f)){ Invoke-WebRequest -UseBasicParsing -Uri $a.browser_download_url -OutFile $f }
+    'M:GUEST_INSTALLING|' + $a.name
+    $dst='C:\Windows\Temp\' + $a.name
+    Copy-Item -Path $f -Destination $dst -ToSession $s -Force
+    $rc=Invoke-Command -Session $s -ArgumentList $dst { param($p) (Start-Process -FilePath $p -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru).ExitCode }
+    $has=Invoke-Command -Session $s -ArgumentList $exe { param($e) Test-Path $e }
+    if(-not $has){ throw ('M:GUEST_INSTALL_FAIL|' + $rc) }
+    'M:GUEST_INSTALLED'
+  }
+  $r=Invoke-Command -Session $s -ArgumentList $exe,$h,$b {
+    param($e,$h,$b)
+    $o=(& $e attach -r $h -b $b 2>&1 | Out-String).Trim()
+    $code=$LASTEXITCODE
+    $act=New-ScheduledTaskAction -Execute $e -Argument ('attach -r ' + $h + ' -b ' + $b)
+    $trg=New-ScheduledTaskTrigger -AtStartup; $trg.Delay='PT30S'
+    $pr=New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    Register-ScheduledTask -TaskName ('USBIP ' + $b) -Action $act -Trigger $trg -Principal $pr -Force | Out-Null
+    [pscustomobject]@{ Code=$code; Out=$o } }
+  if($r.Code -ne 0 -and $r.Out -notmatch 'already'){ throw ('M:GUEST_ATTACH_FAIL|' + ($r.Out -replace '[\r\n]+',' ')) }
+  'M:GUEST_ATTACHED'
+} finally { Remove-PSSession $s -ErrorAction SilentlyContinue }", env);
+            return o;
+        }
+
+        // ---- Linux guest: σενάριο που τρέχει μέσα στο VM μέσω SSH (εγκαθιστά το usbip αν λείπει)
+        public static string LinuxScript(string host, string busId)
+        {
+            string unit = "usbip-" + busId;
+            string sh =
+"set -e\n" +
+"if ! command -v usbip >/dev/null 2>&1; then\n" +
+"  echo '>> Installing usbip...'\n" +
+"  if command -v apt-get >/dev/null 2>&1; then\n" +
+"    apt-get update -qq\n" +
+"    if apt-cache show usbip >/dev/null 2>&1; then apt-get install -y usbip hwdata\n" +
+"    else apt-get install -y linux-tools-generic \"linux-tools-$(uname -r)\" hwdata || apt-get install -y linux-tools-generic hwdata; fi\n" +
+"  elif command -v dnf >/dev/null 2>&1; then dnf install -y usbip\n" +
+"  elif command -v zypper >/dev/null 2>&1; then zypper -n install usbip\n" +
+"  elif command -v pacman >/dev/null 2>&1; then pacman -S --noconfirm usbip\n" +
+"  else echo 'Unsupported distribution - install usbip manually.'; exit 1; fi\n" +
+"fi\n" +
+"U=$(command -v usbip || ls /usr/lib/linux-tools/*/usbip 2>/dev/null | tail -1)\n" +
+"modprobe vhci-hcd || true\n" +
+"$U attach -r " + host + " -b " + busId + " || echo '(attach: already attached or failed - see above)'\n" +
+"cat > /etc/systemd/system/" + unit + ".service <<EOF\n" +
+"[Unit]\nDescription=USB/IP attach " + busId + " from " + host + "\nAfter=network-online.target\nWants=network-online.target\n\n" +
+"[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStartPre=-/bin/sh -c 'modprobe vhci-hcd'\nExecStart=$U attach -r " + host + " -b " + busId + "\n\n" +
+"[Install]\nWantedBy=multi-user.target\nEOF\n" +
+"systemctl daemon-reload && systemctl enable " + unit + ".service\n" +
+"echo; echo '>> Done. The device is attached and will reattach at every boot.'\n";
+            return Convert.ToBase64String(Encoding.UTF8.GetBytes(sh));
         }
 
         public static string GuestCommands(bool windows, UsbDev d, string host)
@@ -902,7 +988,7 @@ T("# HAOS: δεν έχει usbip client — θέλει community add-on (USB/IP 
         Button dAttach, dDetach, dOnline, dReattach, dForget;
         // usb page
         DataGridView uGrid; Label uCount, uName, uInfo, uHint, uMissing; Badge uBadge;
-        Button uShare, uUnshare, uKick, uInstall, uCopy, uFw; CheckBox uForce;
+        Button uShare, uUnshare, uKick, uInstall, uCopy, uFw, uAuto, dGoUsb; CheckBox uForce; Label dRemovable;
         ComboBox uVm, uHost; TextBox uVmIp, uCmd; RadioButton uWin, uLin;
         // settings page
         Toggle tLogon, tTray, tBoot, tReattach, tStartVms; Label sLastRestore, sExePath, sSaved;
@@ -1082,7 +1168,7 @@ T("# HAOS: δεν έχει usbip client — θέλει community add-on (USB/IP 
             info.Paint += (s, e) => { using (var p = new Pen(Theme.SidebarHover)) e.Graphics.DrawLine(p, 20, 0, info.Width - 20, 0); };
             sideHost = new Label { AutoSize = false, Dock = DockStyle.Top, Height = 34, ForeColor = Color.White, Font = Theme.BodyBold, TextAlign = ContentAlignment.BottomLeft, Text = Environment.MachineName };
             sideUsbipd = new Label { AutoSize = false, Dock = DockStyle.Top, Height = 24, ForeColor = Theme.SidebarText, Font = Theme.Small, TextAlign = ContentAlignment.MiddleLeft, Text = "usbipd: …" };
-            var brand = new Label { AutoSize = false, Dock = DockStyle.Bottom, Height = 20, ForeColor = Color.FromArgb(75, 85, 99), Font = Theme.Small, Text = "v1.0 · N. Makrygennis" };
+            var brand = new Label { AutoSize = false, Dock = DockStyle.Bottom, Height = 20, ForeColor = Color.FromArgb(75, 85, 99), Font = Theme.Small, Text = "v1.0.1 · N. Makrygennis" };
             info.Controls.Add(brand); info.Controls.Add(sideUsbipd); info.Controls.Add(sideHost);
 
             sb.Controls.Add(info);
@@ -1325,6 +1411,10 @@ T("# HAOS: δεν έχει usbip client — θέλει community add-on (USB/IP 
             dDetach = MkBtn(T("Αποσύνδεση από VM"), "danger"); Row(t, dDetach, 14);
             dOnline = MkBtn(T("Επαναφορά online στον host"), "secondary"); Row(t, dOnline, 8);
             dForget = MkBtn(T("Ξέχνα την ανάθεση"), "secondary"); Row(t, dForget, 8);
+            dRemovable = Wrap(T("Τα Windows δεν επιτρέπουν passthrough σε αφαιρούμενα USB sticks. Μοιράσου το μέσω USB/IP."), Theme.Small, Theme.Warn);
+            Row(t, dRemovable, 12, false);
+            dGoUsb = MkBtn(T("Άνοιγμα USB/IP"), "primary"); Row(t, dGoUsb, 8);
+            dGoUsb.Click += (s, e) => ShowPage(pages[1], navs[1]);
             Row(t, Sep(), 22);
             Row(t, Wrap(T("Ο δίσκος γίνεται offline στον host και μπαίνει στο VM ως SCSI δίσκος — το VM μπορεί να τρέχει. ") +
                         T("Η ανάθεση αποθηκεύεται με βάση το serial του δίσκου, οπότε επανέρχεται και αν αλλάξει η αρίθμηση μετά από reboot. ") +
@@ -1404,6 +1494,7 @@ T("# HAOS: δεν έχει usbip client — θέλει community add-on (USB/IP 
         {
             if (d.Missing) { text = T("Λείπει"); kind = "muted"; }
             else if (d.IsSystem) { text = T("Σύστημα"); kind = "danger"; }
+            else if (d.Removable && d.VM == null) { text = T("Αφαιρούμενο"); kind = "warn"; }
             else if (d.VM != null) { text = T("Σε VM"); kind = "info"; }
             else if (d.Saved != null) { text = T("Εκκρεμεί"); kind = "warn"; }
             else if (d.Offline) { text = "Offline"; kind = "warn"; }
@@ -1436,8 +1527,8 @@ T("# HAOS: δεν έχει usbip client — θέλει community add-on (USB/IP 
         void UpdateDiskDetail()
         {
             var d = SelDisk();
-            foreach (var b in new[] { dAttach, dDetach, dOnline, dReattach, dForget }) b.Visible = false;
-            dPersist.Visible = false;
+            foreach (var b in new[] { dAttach, dDetach, dOnline, dReattach, dForget, dGoUsb }) b.Visible = false;
+            dPersist.Visible = false; dRemovable.Visible = false;
             if (d == null)
             {
                 dName.Text = T("Δεν έχει επιλεγεί δίσκος"); dInfo.Text = T("Διάλεξε έναν δίσκο από τη λίστα.");
@@ -1463,6 +1554,12 @@ T("# HAOS: δεν έχει usbip client — θέλει community add-on (USB/IP 
 
             if (d.Missing) { dVm.Enabled = false; dForget.Visible = true; return; }
             if (d.IsSystem) { dVm.Enabled = false; dAttach.Visible = true; dAttach.Enabled = false; return; }
+            if (d.Removable && d.VM == null)
+            {
+                dVm.Enabled = false; dRemovable.Visible = true; dGoUsb.Visible = true;
+                if (d.Saved != null) dForget.Visible = true;
+                return;
+            }
             if (d.VM != null)
             {
                 dVm.Enabled = false; dDetach.Visible = true; dDetach.Text = T("Αποσύνδεση από ") + d.VM;
@@ -1513,7 +1610,7 @@ T("# HAOS: δεν έχει usbip client — θέλει community add-on (USB/IP 
             uName = Wrap("—", Theme.CardTitle, Theme.Text); Row(t, uName, 6, false);
             uInfo = Wrap("", Theme.Body, Theme.Muted); Row(t, uInfo, 4, false);
             uBadge = new Badge(); Row(t, uBadge, 10, false);
-            uHint = Wrap(T("Είναι δίσκος — καλύτερα από τη σελίδα «USB δίσκοι» (passthrough): πιο γρήγορο και χωρίς client."), Theme.Small, Theme.Warn);
+            uHint = Wrap(T("Είναι δίσκος. Αν στη σελίδα «USB δίσκοι» φαίνεται ως «Αφαιρούμενο», το USB/IP είναι ο σωστός τρόπος — αλλιώς το passthrough είναι πιο γρήγορο και δεν θέλει client."), Theme.Small, Theme.Warn);
             Row(t, uHint, 10, false);
 
             uShare = MkBtn("Share", "primary"); Row(t, uShare, 14);
@@ -1532,6 +1629,8 @@ T("# HAOS: δεν έχει usbip client — θέλει community add-on (USB/IP 
             uWin = MkToggle(T("Windows guest")); uLin = MkToggle(T("Linux guest"));
             uWin.Checked = true; StyleToggle(uWin); StyleToggle(uLin);
             Row(t, Two(uWin, uLin), 12);
+            uAuto = MkBtn(T("Αυτόματη σύνδεση στο VM"), "primary"); Row(t, uAuto, 12);
+            Row(t, Wrap(T("Εγκαθιστά το client στο VM αν λείπει, συνδέει τη συσκευή και τη ρυθμίζει να ξανασυνδέεται σε κάθε εκκίνηση. Ή χρησιμοποίησε τις εντολές από κάτω."), Theme.Small, Theme.Muted), 6, false);
 
             uCmd = new TextBox
             {
@@ -1587,6 +1686,7 @@ T("# HAOS: δεν έχει usbip client — θέλει community add-on (USB/IP 
                 if (await RunBusy(T("Αποσύνδεση client…"), () => Backend.Detach(d.BusId), T("Αποσυνδέθηκε ο client ") + d.Client))
                     await RefreshAll(null);
             };
+            uAuto.Click += async (s, e) => await AutoConnect();
             uCopy.Click += (s, e) =>
             {
                 if (string.IsNullOrEmpty(uCmd.Text)) return;
@@ -1691,6 +1791,93 @@ T("# HAOS: δεν έχει usbip client — θέλει community add-on (USB/IP 
             RegenCommands();
         }
 
+        async Task AutoConnect()
+        {
+            var d = SelDev(); var vm = uVm.SelectedItem as VmInfo;
+            if (d == null || !d.Connected || vm == null) return;
+            if (vm.State != "Running") { Info(T("Το VM πρέπει να τρέχει.")); return; }
+            string host = uHost.Text.Trim(); string ipText = uVmIp.Text.Trim();
+            IPAddress ip; bool ipOk = IPAddress.TryParse(ipText, out ip) && ip.AddressFamily == AddressFamily.InterNetwork;
+            if (host.Length == 0) { Info(T("Διάλεξε ή γράψε το IP του host.")); return; }
+            bool win = uWin.Checked;
+            if (!win && !ipOk) { Info(T("Βάλε έγκυρο IPv4 του VM.")); return; }
+
+            string user, pass = null;
+            if (win)
+            {
+                if (!AskCredentials(F("Στοιχεία διαχειριστή του VM {0}", vm.Name), true, out user, out pass)) return;
+                if (!Ask(F("Το usbip-win2 θα κατέβει από το GitHub και θα εγκατασταθεί στο {0} (αν λείπει). Θα ανοίξει και η TCP 3240 στο firewall μόνο για το IP του VM.\n\nΣυνέχεια;", vm.Name))) return;
+            }
+            else
+            {
+                if (!AskCredentials(T("Χρήστης SSH στο Linux VM"), false, out user, out pass)) return;
+            }
+
+            if (!d.Shared)
+            {
+                if (!await RunBusy("Share " + d.BusId + "…", () => Backend.Bind(d.BusId, false), "Shared: " + d.Desc + " [" + d.BusId + "]")) return;
+            }
+            if (ipOk)
+            {
+                string fw = null;
+                if (await RunBusy("Firewall…", () => { fw = Backend.Firewall(vm.Name, ipText); }, null, false))
+                    foreach (var line in (fw ?? "").Split('\n')) if (line.Trim().Length > 0) Log(line.Trim());
+            }
+
+            if (win)
+            {
+                string res = null; string u = user, p = pass, b = d.BusId, vn = vm.Name;
+                bool ok = await RunBusy(F("Σύνδεση στο {0}…", vn), () => { res = Backend.AutoConnectWindows(vn, u, p, host, b); }, null);
+                pass = null; p = null;
+                if (ok)
+                {
+                    foreach (var line in (res ?? "").Split('\n')) if (line.Trim().Length > 0) Log(Backend.MapCodes(line.Trim()));
+                    SetStatus(T("Η συσκευή συνδέθηκε στο VM και θα ξανασυνδέεται σε κάθε εκκίνηση"), "ok");
+                }
+            }
+            else
+            {
+                string b64 = Backend.LinuxScript(host, d.BusId);
+                Info(F("Θα ανοίξει παράθυρο SSH προς {0}. Βάλε τον κωδικό του χρήστη και, αν ζητηθεί, του sudo.", user + "@" + ipText));
+                try
+                {
+                    string ssh = "ssh -t -o StrictHostKeyChecking=accept-new " + user + "@" + ipText + " \"echo " + b64 + " | base64 -d | sudo bash\"";
+                    Process.Start(new ProcessStartInfo("cmd.exe", "/k " + ssh) { UseShellExecute = true });
+                    Log("SSH → " + user + "@" + ipText + " (" + d.BusId + ")");
+                }
+                catch (Exception ex) { Info(ex.Message); }
+            }
+            await RefreshAll(null);
+        }
+
+        bool AskCredentials(string title, bool withPassword, out string user, out string pass)
+        {
+            user = null; pass = null;
+            using (var f = new Form
+            {
+                Text = "HV USB Manager", FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent,
+                MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false, ClientSize = new Size(420, withPassword ? 250 : 190),
+                BackColor = Color.White, Font = Theme.Body
+            })
+            {
+                var lt = new Label { Text = title, Font = Theme.BodyBold, AutoSize = false, Location = new Point(20, 16), Size = new Size(380, 24) };
+                var ln = new Label { Text = withPassword ? T("Χρειάζονται τα στοιχεία ενός διαχειριστή μέσα στο VM. Δεν αποθηκεύονται.") : "",
+                                     ForeColor = Theme.Muted, Font = Theme.Small, AutoSize = false, Location = new Point(20, 42), Size = new Size(380, 34) };
+                var lu = new Label { Text = T("Χρήστης"), AutoSize = true, Location = new Point(20, withPassword ? 82 : 52) };
+                var tu = new TextBox { Location = new Point(20, withPassword ? 102 : 72), Width = 380, BorderStyle = BorderStyle.FixedSingle };
+                var lp = new Label { Text = T("Κωδικός"), AutoSize = true, Location = new Point(20, 136), Visible = withPassword };
+                var tp = new TextBox { Location = new Point(20, 156), Width = 380, UseSystemPasswordChar = true, BorderStyle = BorderStyle.FixedSingle, Visible = withPassword };
+                int by = withPassword ? 200 : 132;
+                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(224, by), Size = new Size(84, 32) };
+                var cancel = new Button { Text = T("Άκυρο"), DialogResult = DialogResult.Cancel, Location = new Point(316, by), Size = new Size(84, 32) };
+                f.Controls.AddRange(new Control[] { lt, ln, lu, tu, lp, tp, ok, cancel });
+                f.AcceptButton = ok; f.CancelButton = cancel;
+                if (f.ShowDialog(this) != DialogResult.OK || tu.Text.Trim().Length == 0) return false;
+                user = tu.Text.Trim(); pass = tp.Text;
+                return true;
+            }
+        }
+
         void ApplyVmIp()
         {
             var vm = uVm.SelectedItem as VmInfo;
@@ -1705,6 +1892,9 @@ T("# HAOS: δεν έχει usbip client — θέλει community add-on (USB/IP 
             var d = SelDev();
             bool ready = usbipdOk && d != null && d.Connected;
             uCopy.Enabled = ready; uFw.Enabled = usbipdOk;
+            var avm = uVm.SelectedItem as VmInfo;
+            uAuto.Enabled = ready && avm != null;
+            uAuto.Text = avm != null ? F("Αυτόματη σύνδεση στο {0}", avm.Name) : T("Αυτόματη σύνδεση στο VM");
             if (!usbipdOk || d == null) { uCmd.Text = ""; return; }
             if (!d.Connected) { uCmd.Text = T("Η συσκευή δεν είναι συνδεδεμένη στον host αυτή τη στιγμή."); return; }
             string host = uHost.Text.Trim();

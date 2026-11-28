@@ -47,6 +47,8 @@ Déconnectez toujours depuis le programme — si vous le retirez dans le Gestion
 3. Sous **Connexion depuis la VM**, choisissez la VM et l’invité Windows ou Linux, puis **Copier les commandes** et exécutez-les dans la VM.
 4. **Pare-feu pour cette VM seulement** ouvre TCP 3240 uniquement pour l’IP de cette VM.
 
+**Connexion automatique :** sélectionnez le périphérique et la VM, puis cliquez sur **Connexion automatique à [VM]**. Pour une VM Windows, les identifiants administrateur de la VM sont demandés (non enregistrés), usbip-win2 est installé dans la VM s’il manque (via PowerShell Direct), le périphérique est connecté et se reconnectera à chaque démarrage. Pour une VM Linux, une fenêtre SSH s’ouvre et fait de même.
+
 Le partage survit au redémarrage de l’hôte. Le BusId est le port USB physique — si vous changez de port, partagez à nouveau.
 
 ## Paramètres
@@ -77,6 +79,7 @@ Le partage survit au redémarrage de l’hôte. Le BusId est le port USB physiqu
 - L’hôte et la VM ne peuvent pas utiliser un disque passthrough en même temps.
 - Home Assistant OS n’a pas de client USB/IP ; pour Zigbee/Z-Wave, un coordinateur réseau est généralement plus fiable.
 - En cas de problème après un redémarrage, consultez d’abord `restore.log`.
+- Les clés USB simples sont généralement des *supports amovibles*, et Windows n’autorise pas le passthrough pour elles. Le programme les marque comme **Amovible** et vous oriente vers USB/IP. Les disques durs et SSD USB externes fonctionnent normalement en passthrough.
 
 ## Soutien ☕
 

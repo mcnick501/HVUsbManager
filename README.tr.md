@@ -47,6 +47,8 @@ Her zaman program üzerinden ayırın — Hyper-V Yöneticisi’nden kaldırırs
 3. **VM’den bağlantı** bölümünde VM’i ve Windows veya Linux konuğu seçin, **Komutları kopyala**’ya tıklayın ve VM içinde çalıştırın.
 4. **Yalnızca bu VM için güvenlik duvarı**, TCP 3240’ı sadece o VM’in IP’sine açar.
 
+**Otomatik bağlama:** cihazı ve VM’yi seçip **[VM] için otomatik bağlan** düğmesine tıklayın. Windows VM için VM’nin yönetici bilgilerini ister (kaydedilmez), eksikse usbip-win2’yi VM’ye kurar (PowerShell Direct ile), cihazı bağlar ve her açılışta yeniden bağlanacak şekilde ayarlar. Linux VM için aynı işi yapan bir SSH penceresi açar.
+
 Share, host yeniden başlatılsa da kalır. BusId fiziksel USB portudur — cihazı başka porta takarsanız yeniden paylaşın.
 
 ## Ayarlar
@@ -77,6 +79,7 @@ Share, host yeniden başlatılsa da kalır. BusId fiziksel USB portudur — ciha
 - Host ve VM bir passthrough diski aynı anda kullanamaz.
 - Home Assistant OS’ta USB/IP istemcisi yoktur; Zigbee/Z-Wave için ağ koordinatörü genellikle daha güvenilirdir.
 - Yeniden başlatmadan sonra bir sorun olursa önce `restore.log`’a bakın.
+- Sıradan USB bellekler genellikle *çıkarılabilir medyadır* ve Windows bunlar için passthrough’a izin vermez. Program bunları **Çıkarılabilir** olarak işaretler ve sizi USB/IP’ye yönlendirir. Harici USB sabit diskler ve SSD’ler normalde passthrough ile çalışır.
 
 ## Destek ☕
 

@@ -47,6 +47,8 @@ Desconecta siempre desde el programa — si lo quitas en el Administrador de Hyp
 3. En **Conexión desde la VM**, elige la VM y el invitado Windows o Linux, pulsa **Copiar comandos** y ejecútalos en la VM.
 4. **Firewall solo para esta VM** abre TCP 3240 solo para la IP de esa VM.
 
+**Conexión automática:** selecciona el dispositivo y la VM y pulsa **Conexión automática a [VM]**. En una VM Windows pide las credenciales de administrador de la VM (no se guardan), instala usbip-win2 en la VM si falta (mediante PowerShell Direct), conecta el dispositivo y lo configura para reconectarse en cada arranque. En una VM Linux abre una ventana SSH que hace lo mismo.
+
 El Share se mantiene tras reiniciar el host. El BusId es el puerto USB físico — si cambias de puerto, vuelve a compartir.
 
 ## Ajustes
@@ -77,6 +79,7 @@ El Share se mantiene tras reiniciar el host. El BusId es el puerto USB físico �
 - El host y la VM no pueden usar un disco passthrough a la vez.
 - Home Assistant OS no tiene cliente USB/IP; para Zigbee/Z-Wave suele ser más fiable un coordinador de red.
 - Si algo falla tras un reinicio, revisa primero `restore.log`.
+- Las memorias USB normales suelen ser *medios extraíbles*, y Windows no permite passthrough para ellas. El programa las marca como **Extraíble** y te envía a USB/IP. Los discos duros y SSD USB externos normalmente funcionan con passthrough.
 
 ## Apoyo ☕
 

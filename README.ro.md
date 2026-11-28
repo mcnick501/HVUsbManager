@@ -47,6 +47,8 @@ Deconectați întotdeauna din program — dacă îl eliminați din Hyper-V Manag
 3. La **Conectare din VM** alegeți VM și oaspetele Windows sau Linux, apăsați **Copiază comenzile** și rulați-le în VM.
 4. **Firewall doar pentru această VM** deschide TCP 3240 doar pentru IP-ul acelei VM.
 
+**Conectare automată:** alege dispozitivul și VM-ul, apoi apasă **Conectare automată la [VM]**. Pentru un VM Windows cere datele unui administrator al VM-ului (nu sunt salvate), instalează usbip-win2 în VM dacă lipsește (prin PowerShell Direct), conectează dispozitivul și îl setează să se reconecteze la fiecare pornire. Pentru un VM Linux deschide o fereastră SSH care face același lucru.
+
 Share rămâne după repornirea hostului. BusId este portul USB fizic — dacă mutați dispozitivul în alt port, partajați-l din nou.
 
 ## Setări
@@ -77,6 +79,7 @@ Share rămâne după repornirea hostului. BusId este portul USB fizic — dacă 
 - Hostul și VM nu pot folosi simultan un disc passthrough.
 - Home Assistant OS nu are client USB/IP; pentru Zigbee/Z-Wave un coordonator de rețea este de obicei mai fiabil.
 - Dacă ceva nu merge după o repornire, verificați mai întâi `restore.log`.
+- Stick-urile USB obișnuite sunt de obicei *medii amovibile*, iar Windows nu permite passthrough pentru ele. Programul le marchează ca **Amovibil** și te trimite la USB/IP. Hard diskurile și SSD-urile USB externe funcționează de obicei cu passthrough.
 
 ## Sprijin ☕
 

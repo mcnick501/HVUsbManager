@@ -47,6 +47,8 @@ Zawsze odłączaj w programie — jeśli usuniesz go w Menedżerze funkcji Hyper
 3. W sekcji **Połączenie z VM** wybierz VM i gościa Windows lub Linux, kliknij **Kopiuj polecenia** i uruchom je w VM.
 4. **Zapora tylko dla tej VM** otwiera TCP 3240 tylko dla IP tej VM.
 
+**Automatyczne podłączenie:** wybierz urządzenie i maszynę wirtualną, a następnie kliknij **Automatyczne podłączenie do [VM]**. W przypadku VM z Windows program prosi o dane administratora VM (nie są zapisywane), instaluje usbip-win2 w VM, jeśli go brak (przez PowerShell Direct), podłącza urządzenie i ustawia ponowne podłączanie przy każdym uruchomieniu. W przypadku VM z Linuksem otwiera okno SSH, które robi to samo.
+
 Share pozostaje po restarcie hosta. BusId to fizyczny port USB — jeśli przełożysz urządzenie do innego portu, udostępnij je ponownie.
 
 ## Ustawienia
@@ -77,6 +79,7 @@ Share pozostaje po restarcie hosta. BusId to fizyczny port USB — jeśli przeł
 - Host i VM nie mogą jednocześnie używać dysku passthrough.
 - Home Assistant OS nie ma klienta USB/IP; dla Zigbee/Z-Wave koordynator sieciowy jest zwykle bardziej niezawodny.
 - Jeśli po restarcie coś nie działa, najpierw sprawdź `restore.log`.
+- Zwykłe pendrive’y to zwykle *nośniki wymienne*, a Windows nie pozwala na ich passthrough. Program oznacza je jako **Wymienny** i kieruje do USB/IP. Zewnętrzne dyski twarde i SSD na USB zwykle działają z passthrough.
 
 ## Wsparcie ☕
 
