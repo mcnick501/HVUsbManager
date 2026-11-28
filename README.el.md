@@ -83,4 +83,5 @@
 Το HV USB Manager είναι δωρεάν. Αν σου γλίτωσε χρόνο, μπορείς να [με κεράσεις έναν καφέ](https://ko-fi.com/YOUR_KOFI_NAME). Προβλήματα και ιδέες στα [Issues](../../issues).
 
 ---
-MIT License · © 2026 Nikolaos Makrygennis
+MIT + Commons Clause · © 2026 Nikolaos Makrygennis  
+Δωρεάν χρήση, και σε εταιρίες — αλλά απαγορεύεται η πώλησή του. Δες το [LICENSE](LICENSE).

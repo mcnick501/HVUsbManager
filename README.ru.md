@@ -83,4 +83,5 @@ Share сохраняется после перезагрузки хоста. Bus
 HV USB Manager бесплатен. Если он сэкономил вам время, можете [угостить меня кофе](https://ko-fi.com/YOUR_KOFI_NAME). Ошибки и идеи — в [Issues](../../issues).
 
 ---
-MIT License · © 2026 Nikolaos Makrygennis
+MIT + Commons Clause · © 2026 Nikolaos Makrygennis  
+Бесплатно, в том числе для работы, но продавать его запрещено. См. [LICENSE](LICENSE).

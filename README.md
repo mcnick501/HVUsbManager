@@ -31,4 +31,5 @@ csc /target:winexe /win32icon:app.ico /out:HVUsbManager.exe /r:System.Web.Extens
 ☕ HV USB Manager is free — if it saved you time, [buy me a coffee](https://ko-fi.com/YOUR_KOFI_NAME).
 
 ---
-MIT License · © 2026 Nikolaos Makrygennis
+MIT + Commons Clause · © 2026 Nikolaos Makrygennis  
+Free to use, also at work — but it may not be sold. See [LICENSE](LICENSE).

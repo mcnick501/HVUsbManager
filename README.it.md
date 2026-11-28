@@ -83,4 +83,5 @@ Lo Share resta dopo il riavvio dell’host. Il BusId è la porta USB fisica — 
 HV USB Manager è gratuito. Se vi ha fatto risparmiare tempo, potete [offrirmi un caffè](https://ko-fi.com/YOUR_KOFI_NAME). Bug e idee su [Issues](../../issues).
 
 ---
-MIT License · © 2026 Nikolaos Makrygennis
+MIT + Commons Clause · © 2026 Nikolaos Makrygennis  
+Uso gratuito, anche in azienda, ma non ne è consentita la vendita. Vedere [LICENSE](LICENSE).

@@ -83,4 +83,5 @@ Share blijft behouden na een herstart van de host. De BusId is de fysieke USB-po
 HV USB Manager is gratis. Heeft het u tijd bespaard, dan kunt u [een koffie voor me kopen](https://ko-fi.com/YOUR_KOFI_NAME). Bugs en ideeën via [Issues](../../issues).
 
 ---
-MIT License · © 2026 Nikolaos Makrygennis
+MIT + Commons Clause · © 2026 Nikolaos Makrygennis  
+Gratis te gebruiken, ook zakelijk – maar verkopen is niet toegestaan. Zie [LICENSE](LICENSE).

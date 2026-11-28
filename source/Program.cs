@@ -1,5 +1,5 @@
 // HV USB Manager v1.0 — USB συσκευές σε Hyper-V VMs
-// Copyright (c) 2026 Nikolaos Makrygennis — MIT License (see LICENSE)
+// Copyright (c) 2026 Nikolaos Makrygennis — MIT + Commons Clause (see LICENSE)
 //
 //  • USB δίσκοι / sticks  -> Disk passthrough (offline στον host, SCSI δίσκος στο VM)
 //  • Όλες οι άλλες USB    -> USB/IP μέσω usbipd-win (TCP 3240)
@@ -31,7 +31,7 @@ using static HVUsb.Lang;
 [assembly: AssemblyTitle("HV USB Manager")]
 [assembly: AssemblyProduct("HV USB Manager")]
 [assembly: AssemblyCompany("Nikolaos Makrygennis")]
-[assembly: AssemblyCopyright("© 2026 Nikolaos Makrygennis · MIT License")]
+[assembly: AssemblyCopyright("© 2026 Nikolaos Makrygennis · MIT + Commons Clause")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
