@@ -80,7 +80,7 @@
 
 ## Υποστήριξη ☕
 
-Το HV USB Manager είναι δωρεάν. Αν σου γλίτωσε χρόνο, μπορείς να [με κεράσεις έναν καφέ](https://ko-fi.com/YOUR_KOFI_NAME). Προβλήματα και ιδέες στα [Issues](../../issues).
+Το HV USB Manager είναι δωρεάν. Αν σου γλίτωσε χρόνο, μπορείς να [με κεράσεις έναν καφέ](https://ko-fi.com/nikolaosmakrygennis). Προβλήματα και ιδέες στα [Issues](../../issues).
 
 ---
 MIT + Commons Clause · © 2026 Nikolaos Makrygennis  

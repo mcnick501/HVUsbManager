@@ -80,7 +80,7 @@ Die Freigabe bleibt nach einem Neustart des Hosts erhalten. Die BusId ist der ph
 
 ## Unterstützung ☕
 
-HV USB Manager ist kostenlos. Wenn es Ihnen Zeit gespart hat, können Sie mir [einen Kaffee spendieren](https://ko-fi.com/YOUR_KOFI_NAME). Fehlerberichte und Ideen gerne unter [Issues](../../issues).
+HV USB Manager ist kostenlos. Wenn es Ihnen Zeit gespart hat, können Sie mir [einen Kaffee spendieren](https://ko-fi.com/nikolaosmakrygennis). Fehlerberichte und Ideen gerne unter [Issues](../../issues).
 
 ---
 MIT + Commons Clause · © 2026 Nikolaos Makrygennis  

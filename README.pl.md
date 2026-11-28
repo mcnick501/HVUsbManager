@@ -80,7 +80,7 @@ Share pozostaje po restarcie hosta. BusId to fizyczny port USB — jeśli przeł
 
 ## Wsparcie ☕
 
-HV USB Manager jest darmowy. Jeśli zaoszczędził Ci czas, możesz [postawić mi kawę](https://ko-fi.com/YOUR_KOFI_NAME). Błędy i pomysły zgłaszaj w [Issues](../../issues).
+HV USB Manager jest darmowy. Jeśli zaoszczędził Ci czas, możesz [postawić mi kawę](https://ko-fi.com/nikolaosmakrygennis). Błędy i pomysły zgłaszaj w [Issues](../../issues).
 
 ---
 MIT + Commons Clause · © 2026 Nikolaos Makrygennis  

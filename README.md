@@ -28,7 +28,7 @@ cd source
 csc /target:winexe /win32icon:app.ico /out:HVUsbManager.exe /r:System.Web.Extensions.dll /r:System.ServiceProcess.dll *.cs
 ```
 
-☕ HV USB Manager is free — if it saved you time, [buy me a coffee](https://ko-fi.com/YOUR_KOFI_NAME).
+☕ HV USB Manager is free — if it saved you time, [buy me a coffee](https://ko-fi.com/nikolaosmakrygennis).
 
 ---
 MIT + Commons Clause · © 2026 Nikolaos Makrygennis  

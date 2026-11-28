@@ -80,7 +80,7 @@ Le partage survit au redémarrage de l’hôte. Le BusId est le port USB physiqu
 
 ## Soutien ☕
 
-HV USB Manager est gratuit. S’il vous a fait gagner du temps, vous pouvez [m’offrir un café](https://ko-fi.com/YOUR_KOFI_NAME). Bugs et idées : [Issues](../../issues).
+HV USB Manager est gratuit. S’il vous a fait gagner du temps, vous pouvez [m’offrir un café](https://ko-fi.com/nikolaosmakrygennis). Bugs et idées : [Issues](../../issues).
 
 ---
 MIT + Commons Clause · © 2026 Nikolaos Makrygennis  

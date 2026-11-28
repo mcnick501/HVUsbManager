@@ -80,7 +80,7 @@ Share сохраняется после перезагрузки хоста. Bus
 
 ## Поддержка ☕
 
-HV USB Manager бесплатен. Если он сэкономил вам время, можете [угостить меня кофе](https://ko-fi.com/YOUR_KOFI_NAME). Ошибки и идеи — в [Issues](../../issues).
+HV USB Manager бесплатен. Если он сэкономил вам время, можете [угостить меня кофе](https://ko-fi.com/nikolaosmakrygennis). Ошибки и идеи — в [Issues](../../issues).
 
 ---
 MIT + Commons Clause · © 2026 Nikolaos Makrygennis  
