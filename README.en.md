@@ -1,5 +1,10 @@
 # HV USB Manager
 
+<p align="center">
+  <a href="https://github.com/mcnick501/HVUsbManager/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/mcnick501/HVUsbManager?label=Download&style=for-the-badge&color=2563eb"></a>
+  <a href="https://ko-fi.com/nikolaosmakrygennis"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white&style=for-the-badge"></a>
+</p>
+
 Give USB devices on a Windows Hyper-V host to your virtual machines — from one simple window.
 
 ## ⚠️ Use at your own risk
